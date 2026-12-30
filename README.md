@@ -3,6 +3,8 @@
 Stop moving your mouse and a photo appears of someone staring right at it. Move and stop again, and someone else takes over.
 Inspired by [Pointer Pointer](https://pointerpointer.com/).
 
+**Live demo: https://easonlin0716.github.io/staring-at-your-mouse/**
+
 ## Running it
 
 ```sh
