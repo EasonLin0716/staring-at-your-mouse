@@ -2,7 +2,7 @@ import { pick } from './match.js';
 
 const STOP_DELAY = 350; // how long the mouse must rest to count as stopped (ms)
 const JITTER = 4; // movements smaller than this are ignored (px)
-const REMEMBER = 40; // number of recent photos to skip, so they do not repeat too soon
+const HISTORY_KEY = 'seen-photos'; // photos already shown, kept across reloads
 
 const stage = document.querySelector('#stage');
 const status = document.querySelector('#status');
@@ -10,11 +10,29 @@ const credit = document.querySelector('#credit');
 const debug = new URLSearchParams(location.search).has('debug');
 
 let photos = [];
-let recent = [];
+let history = loadHistory(); // file names, newest first
 let shownAt = null; // cursor position the current photo is aimed at
 let cursor = null;
 let timer = 0;
 let request = 0; // bumped on every move so late-loading photos are discarded
+
+function loadHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return []; // storage blocked or corrupted
+  }
+}
+
+function remember(file) {
+  history = [file, ...history.filter((f) => f !== file)].slice(0, photos.length);
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // storage blocked: history just lasts until reload
+  }
+}
 
 const say = (text) => {
   status.textContent = text;
@@ -34,7 +52,7 @@ async function show(attempt = 0) {
   const id = ++request;
   const target = { ...cursor };
   const view = { w: innerWidth, h: innerHeight };
-  const found = pick(photos, target, view, recent);
+  const found = pick(photos, target, view, history);
   if (!found) return say('Nobody wants to look here. Try another spot.');
 
   const { photo, x, y, scale, flip } = found;
@@ -42,7 +60,7 @@ async function show(attempt = 0) {
   img.alt = 'Someone staring at your mouse';
   img.draggable = false;
   img.src = `photos/${photo.file}`;
-  recent = [photo.file, ...recent].slice(0, Math.min(REMEMBER, photos.length >> 1));
+  remember(photo.file);
   const slow = setTimeout(() => id === request && say('Finding someone…'), 400);
   try {
     await img.decode();

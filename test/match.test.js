@@ -24,8 +24,8 @@ test('angleDiff wraps around ±180', () => {
 });
 
 test('photo data is complete and the files exist', () => {
-  assert.equal(photos.length, 200);
-  assert.equal(new Set(photos.map((p) => p.source)).size, 200);
+  assert.equal(photos.length, 600);
+  assert.equal(new Set(photos.map((p) => p.source)).size, 600);
   for (const p of photos) {
     assert.ok(p.license && p.artist && p.source.startsWith('https://commons.wikimedia.org/'), p.file);
     assert.ok(existsSync(new URL(`photos/${p.file}`, root)), `${p.file} is missing`);
@@ -56,12 +56,18 @@ test('phone portrait: picked photos have an accurate gaze and a face that is not
   }
 });
 
-test('resting in one spot does not repeat recent photos', () => {
+test('every usable photo is shown before any repeats, and repeats start with the oldest', () => {
   const cursor = { x: 700, y: 400 };
-  let recent = [];
-  for (let i = 0; i < 20; i++) {
-    const { photo } = pick(photos, cursor, views[0], recent);
-    assert.ok(!recent.includes(photo.file));
-    recent = [photo.file, ...recent];
+  const usable = photos.filter((p) => {
+    const f = fit(p, cursor, views[0]);
+    return f && isClear(f);
+  }).length;
+  let history = [];
+  for (let i = 0; i < usable; i++) {
+    const { photo } = pick(photos, cursor, views[0], history);
+    assert.ok(!history.includes(photo.file), `repeated after ${i} photos`);
+    history = [photo.file, ...history];
   }
+  const { photo } = pick(photos, cursor, views[0], history);
+  assert.ok(history.indexOf(photo.file) >= Math.floor(usable * 0.6), 'repeated a recent photo');
 });

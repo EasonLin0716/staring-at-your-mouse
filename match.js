@@ -10,7 +10,7 @@ const ZOOMS = [1, 1.15, 1.3, 1.5, 1.7, 1.9, 2.2, MAX_ZOOM];
 export const MAX_GAP = 0.95; // maximum eye-to-cursor distance, in face heights
 export const MAX_REACH = 0.4; // same, as a fraction of the short side of the view; stops big faces staring from half a screen away
 export const MIN_FACE = 0.28; // minimum face height as a fraction of the short side; smaller faces are hard to read
-const MIN_CHOICES = 8;
+const MIN_CHOICES = 12;
 const RAD = Math.PI / 180;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -83,18 +83,19 @@ export const isClear = (f) => f.error <= 3 && f.gap <= MAX_GAP && f.reach <= MAX
 
 /**
  * Pick a photo at random from all the clear ones, so the same spot does not always show the same person.
- * Recently shown photos are skipped.
+ * Photos never seen go first, then the ones seen longest ago. `history` lists files, newest first.
  */
-export function pick(photos, cursor, view, recent = [], random = Math.random) {
+export function pick(photos, cursor, view, history = [], random = Math.random) {
   const all = photos
     .map((photo) => ({ photo, ...(fit(photo, cursor, view) ?? { cost: Infinity }) }))
     .filter((c) => c.cost < Infinity)
     .sort((a, b) => a.cost - b.cost);
   if (!all.length) return null;
-  const fresh = all.filter((c) => !recent.includes(c.photo.file));
-  const pool = fresh.length ? fresh : all;
-  const good = pool.filter(isClear);
+  const good = all.filter(isClear);
   // Corners and narrow phone screens may have few clear photos, so fall back to the closest matches
-  const choices = good.length >= MIN_CHOICES ? good : pool.slice(0, MIN_CHOICES);
+  const usable = good.length >= MIN_CHOICES ? good : all.slice(0, MIN_CHOICES);
+  const unseen = usable.filter((c) => !history.includes(c.photo.file));
+  const age = (c) => history.indexOf(c.photo.file);
+  const choices = unseen.length ? unseen : usable.sort((a, b) => age(b) - age(a)).slice(0, Math.ceil(usable.length / 3));
   return choices[Math.floor(random() * choices.length)];
 }
