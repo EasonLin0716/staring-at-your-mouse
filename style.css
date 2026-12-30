@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #fff; font: 16px/1.5 system-ui, sans-serif; }
+#stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+#stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
+#status { position: fixed; inset: 0; margin: 0; display: grid; place-content: center; padding: 24px; text-align: center; font-size: clamp(20px, 3vw, 32px); pointer-events: none; }
+#status[hidden] { display: none; }
+/* Hide the photo while the mouse moves; reveal it once the mouse stops */
+body.moving #stage img { visibility: hidden; }
+#credit { position: fixed; left: 10px; bottom: 10px; max-width: calc(100vw - 20px); padding: 2px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: rgb(0 0 0 / .6); color: #fff; font-size: 12px; text-decoration: none; }
+#credit:hover, #credit:focus-visible { text-decoration: underline; }
+#credit[hidden], body.moving #credit { display: none; }
