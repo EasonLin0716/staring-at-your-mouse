@@ -7,12 +7,14 @@ const HISTORY_KEY = 'seen-photos'; // photos already shown, kept across reloads
 const stage = document.querySelector('#stage');
 const status = document.querySelector('#status');
 const credit = document.querySelector('#credit');
+const marker = document.querySelector('#tap-cursor');
 const debug = new URLSearchParams(location.search).has('debug');
 
 let photos = [];
 let history = loadHistory(); // file names, newest first
 let shownAt = null; // cursor position the current photo is aimed at
 let cursor = null;
+let touching = false;
 let timer = 0;
 let request = 0; // bumped on every move so late-loading photos are discarded
 
@@ -39,12 +41,16 @@ const say = (text) => {
   status.hidden = !text;
 };
 
+function promptForInput() {
+  say(matchMedia('(pointer: coarse)').matches ? 'Tap anywhere.' : 'Move your mouse anywhere, then stop.');
+}
+
 function schedule() {
   clearTimeout(timer);
   request++;
   document.body.classList.add('moving');
   say('');
-  timer = setTimeout(show, STOP_DELAY);
+  if (!touching) timer = setTimeout(show, cursor.touch ? 0 : STOP_DELAY);
 }
 
 async function show(attempt = 0) {
@@ -57,7 +63,7 @@ async function show(attempt = 0) {
 
   const { photo, x, y, scale, flip } = found;
   const img = new Image();
-  img.alt = 'Someone staring at your mouse';
+  img.alt = 'Someone staring at your cursor';
   img.draggable = false;
   img.src = `photos/${photo.file}`;
   remember(photo.file);
@@ -67,7 +73,8 @@ async function show(attempt = 0) {
   } catch {
     if (id !== request) return;
     if (attempt < 3) return show(attempt + 1);
-    return say('The photo failed to load. Move your mouse to try again.');
+    const retry = target.touch ? 'Tap' : 'Move your mouse';
+    return say(`The photo failed to load. ${retry} to try again.`);
   } finally {
     clearTimeout(slow);
   }
@@ -96,31 +103,59 @@ function drawDebug(found, target) {
   stage.insertAdjacentHTML('beforeend', svg);
 }
 
+function placeMarker() {
+  const { x, y } = cursor;
+  const sx = x + 18 > innerWidth ? -1 : 1;
+  const sy = y + 24 > innerHeight ? -1 : 1;
+  marker.style.transform = `translate(${x - 2}px, ${y - 2}px) scale(${sx}, ${sy})`;
+}
+
 function onPointer(event) {
   if (event.target === credit) return; // keep the credit link clickable
-  cursor = { x: event.clientX, y: event.clientY };
+  const touch = event.pointerType === 'touch';
+  if (touch && (!event.isPrimary || event.type === 'pointerenter')) return;
+  if (!touch && event.type === 'pointerup') return;
+  touching = touch && event.type !== 'pointerup';
+  cursor = { x: event.clientX, y: event.clientY, touch };
+  marker.toggleAttribute('hidden', !touch);
+  if (touch) placeMarker();
   if (!photos.length) return; // list not loaded yet; it starts by itself once loaded
-  if (shownAt && Math.hypot(cursor.x - shownAt.x, cursor.y - shownAt.y) < JITTER) return;
+  if (!touch && shownAt && !shownAt.touch && Math.hypot(cursor.x - shownAt.x, cursor.y - shownAt.y) < JITTER) return;
   shownAt = null;
   schedule();
 }
 
 function onLeave(event) {
-  if (event.pointerType !== 'mouse') return; // lifting a finger does not count
+  const cancelled = event.type === 'pointercancel';
+  if (cancelled ? !touching || !event.isPrimary : event.pointerType !== 'mouse' || cursor?.touch) return;
+  touching = false;
+  marker.setAttribute('hidden', '');
   clearTimeout(timer);
   request++; // discard any photo still loading
   cursor = null;
   shownAt = null;
   if (!photos.length) return;
   document.body.classList.add('moving');
+  if (cancelled) return promptForInput();
   say('Your mouse left the page. Nobody can find it.');
 }
 
+promptForInput();
 addEventListener('pointermove', onPointer);
 document.documentElement.addEventListener('pointerenter', onPointer);
 document.documentElement.addEventListener('pointerleave', onLeave);
-addEventListener('pointerdown', onPointer); // touch: they look where you tap
-addEventListener('resize', () => cursor && schedule());
+addEventListener('pointerdown', onPointer);
+addEventListener('pointerup', onPointer);
+addEventListener('pointercancel', onLeave);
+addEventListener('resize', () => {
+  if (!cursor) return;
+  if (cursor.touch) {
+    cursor.x = Math.min(cursor.x, innerWidth - 1);
+    cursor.y = Math.min(cursor.y, innerHeight - 1);
+    placeMarker();
+  }
+  schedule();
+});
 
 try {
   const res = await fetch('photos.json');

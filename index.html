@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Staring at your mouse</title>
-<meta name="description" content="Stop moving your mouse and someone will stare at it.">
+<meta name="description" content="Tap the screen or stop moving your mouse to see someone staring at your cursor.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👀</text></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="stage" aria-label="Photo"></main>
-<p id="status" role="status">Move your mouse anywhere, then stop.</p>
+<p id="status" role="status">Tap the screen or move your mouse, then stop.</p>
 <a id="credit" target="_blank" rel="noopener" hidden></a>
+<svg id="tap-cursor" width="20" height="26" viewBox="-2 -2 20 26" aria-hidden="true" hidden>
+  <path d="M0 0V18L5 13.5L9 22L13 20L9 12H16Z" fill="white" stroke="black" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>
 <script type="module" src="main.js"></script>
 </body>
 </html>

@@ -1,6 +1,9 @@
 # staring-at-your-mouse
 
 Stop moving your mouse and a photo appears of someone staring right at it. Move and stop again, and someone else takes over.
+
+On a touchscreen, tap anywhere to place a small cursor. Tap again to see another person looking at it.
+
 Inspired by [Pointer Pointer](https://pointerpointer.com/).
 
 **Live demo: https://easonlin0716.github.io/staring-at-your-mouse/**
@@ -19,7 +22,7 @@ Add `?debug` to the URL to draw the gaze line and its error in degrees.
 
 For each photo, `photos.json` records the position of the eyes (`eye`, 0–1), the on-screen gaze direction (`angle`, in degrees: 0 right, 90 down, 180 left, -90 up) and the face height (`face`, as a fraction of the photo height).
 
-When the mouse stops, `match.js` tries each photo at several zoom levels, both normal and mirrored. It shifts the photo so the gaze passes through the cursor while the photo still covers the window, and keeps the face large and close to the cursor. It then picks at random from the photos whose gaze is within 3° and whose eyes are less than one face height from the cursor. Photos you have not seen yet go first, then the ones you saw longest ago; the history is kept in `localStorage`. In corners and on narrow screens, where few photos qualify, it falls back to the closest matches.
+When the mouse stops or you lift your finger, `match.js` tries each photo at several zoom levels, both normal and mirrored. It shifts the photo so the gaze passes through the cursor while the photo still covers the window, and keeps the face large and close to the cursor. It then picks at random from the photos whose gaze is within 3° and whose eyes are less than one face height from the cursor. Photos you have not seen yet go first, then the ones you saw longest ago; the history is kept in `localStorage`. In corners and on narrow screens, where few photos qualify, it falls back to the closest matches.
 
 ## Adding photos
 
